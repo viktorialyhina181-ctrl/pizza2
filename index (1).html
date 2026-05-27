@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Пицца-чеклист</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #c8e6c9 0%, #a5d6a7 30%, #81c784 60%, #66bb6a 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: #2e3b2e;
+        }
+
+        .container {
+            max-width: 950px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(20px);
+            border-radius: 30px;
+            padding: 40px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.4rem;
+            font-weight: 900;
+            color: #2e7d32;
+            margin-bottom: 8px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.08);
+        }
+
+        .header p {
+            color: #558b2f;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 14px;
+            background: rgba(0, 0, 0, 0.08);
+            border-radius: 10px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #43a047, #66bb6a, #81c784);
+            border-radius: 10px;
+            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            width: 0%;
+        }
+
+        .content {
+            display: flex;
+            gap: 40px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .pizza-container {
+            flex: 0 0 auto;
+            position: relative;
+        }
+
+        .pizza-svg {
+            width: 400px;
+            height: 560px;
+            filter: drop-shadow(4px 8px 15px rgba(0, 0, 0, 0.2));
+        }
+
+        .slice-group {
+            cursor: pointer;
+            transition: transform 0.3s ease, filter 0.3s ease;
+        }
+
+        .slice-group:hover:not(.eaten) {
+            transform: scale(1.03);
+            filter: brightness(1.08);
+        }
+
+        .slice-group.eaten {
+            animation: eatSlice 0.7s forwards;
+            pointer-events: none;
+        }
+
+        @keyframes eatSlice {
+            0% { transform: scale(1); opacity: 1; }
+            30% { transform: scale(1.08) rotate(5deg); opacity: 0.9; }
+            60% { transform: scale(0.5) rotate(-15deg); opacity: 0.4; }
+            100% { transform: scale(0) rotate(45deg); opacity: 0; }
+        }
+
+        .crumb {
+            position: fixed;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        .crumb.animate {
+            animation: crumbFall 1s forwards;
+        }
+
+        @keyframes crumbFall {
+            0% { opacity: 1; transform: translate(0, 0) scale(1); }
+            100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0.2); }
+        }
+
+        .checklist {
+            flex: 1;
+            min-width: 280px;
+        }
+
+        .checklist-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 16px 20px;
+            margin-bottom: 10px;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid rgba(0, 0, 0, 0.06);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .checklist-item:hover {
+            transform: translateX(6px);
+            border-color: rgba(67, 160, 71, 0.4);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+
+        .checklist-item.completed {
+            background: rgba(67, 160, 71, 0.15);
+            border-color: rgba(67, 160, 71, 0.4);
+        }
+
+        .checklist-item.completed .task-text {
+            text-decoration: line-through;
+            color: rgba(46, 61, 46, 0.35);
+        }
+
+        .checklist-item.completed .task-icon {
+            background: linear-gradient(135deg, #43a047, #66bb6a);
+            border-color: transparent;
+            color: #fff;
+        }
+
+        .checklist-item.completed .task-icon::after {
+            content: '✓';
+            font-size: 1rem;
+            font-weight: 800;
+        }
+
+        .task-icon {
+            width: 34px;
+            height: 34px;
+            min-width: 34px;
+            border-radius: 10px;
+            border: 2px solid rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .task-text {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #2e3b2e;
+            transition: all 0.3s ease;
+        }
+
+        .task-slice-label {
+            font-size: 0.8rem;
+            color: rgba(46, 61, 46, 0.4);
+            margin-left: auto;
+            font-weight: 600;
+        }
+
+        .completion-message {
+            text-align: center;
+            margin-top: 25px;
+            padding: 20px;
+            background: linear-gradient(135deg, rgba(67, 160, 71, 0.15), rgba(102, 187, 106, 0.15));
+            border-radius: 16px;
+            border: 2px solid rgba(67, 160, 71, 0.3);
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.5s ease;
+        }
+
+        .completion-message.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .completion-message h3 {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: #2e7d32;
+            margin-bottom: 5px;
+        }
+
+        .completion-message p {
+            color: #558b2f;
+            font-weight: 600;
+        }
+
+        .slice-label {
+            pointer-events: none;
+        }
+
+        @media (max-width: 750px) {
+            .container { padding: 25px 18px; }
+            .header h1 { font-size: 1.7rem; }
+            .pizza-svg { width: 300px; height: 420px; }
+            .content { flex-direction: column; gap: 25px; }
+            .checklist { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🍕 Чек-лист для поездки</h1>
+            <p>Выполни задачу — съешь кусочек пиццы!</p>
+        </div>
+
+        <div class="progress-bar-container">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+
+        <div class="content">
+            <div class="pizza-container">
+                <svg class="pizza-svg" viewBox="0 0 420 580" id="pizzaSvg">
+                    <defs>
+                        <radialGradient id="cheeseGrad" cx="50%" cy="50%" r="50%">
+                            <stop offset="0%" stop-color="#f5d76e"/>
+                            <stop offset="100%" stop-color="#e8c547"/>
+                        </radialGradient>
+                        <radialGradient id="cheeseGradDark" cx="50%" cy="50%" r="50%">
+                            <stop offset="0%" stop-color="#f0c840"/>
+                            <stop offset="100%" stop-color="#d4a830"/>
+                        </radialGradient>
+                        <radialGradient id="pepperoniGrad" cx="35%" cy="35%" r="60%">
+                            <stop offset="0%" stop-color="#e85d50"/>
+                            <stop offset="100%" stop-color="#c0392b"/>
+                        </radialGradient>
+                        <radialGradient id="oliveGrad" cx="40%" cy="40%" r="60%">
+                            <stop offset="0%" stop-color="#5d4e37"/>
+                            <stop offset="100%" stop-color="#3a3020"/>
+                        </radialGradient>
+                        <radialGradient id="mushroomGrad" cx="40%" cy="40%" r="60%">
+                            <stop offset="0%" stop-color="#f5f0e0"/>
+                            <stop offset="100%" stop-color="#d4c4a0"/>
+                        </radialGradient>
+                        <radialGradient id="onionGrad" cx="40%" cy="40%" r="60%">
+                            <stop offset="0%" stop-color="#f0e8f0"/>
+                            <stop offset="100%" stop-color="#c8b0d0"/>
+                        </radialGradient>
+                        <radialGradient id="woodGrad" cx="45%" cy="45%" r="55%">
+                            <stop offset="0%" stop-color="#d4a06a"/>
+                            <stop offset="50%" stop-color="#c49458"/>
+                            <stop offset="100%" stop-color="#a87840"/>
+                        </radialGradient>
+                        <radialGradient id="woodHandleGrad" cx="40%" cy="40%" r="60%">
+                            <stop offset="0%" stop-color="#d4a06a"/>
+                            <stop offset="100%" stop-color="#b08040"/>
+                        </radialGradient>
+                        <radialGradient id="crustGrad" cx="50%" cy="50%" r="50%">
+                            <stop offset="0%" stop-color="#e8a040"/>
+                            <stop offset="100%" stop-color="#c88030"/>
+                        </radialGradient>
+                        <radialGradient id="crustInner" cx="50%" cy="50%" r="50%">
+                            <stop offset="0%" stop-color="#f0b860"/>
+                            <stop offset="100%" stop-color="#d8a050"/>
+                        </radialGradient>
+                        <filter id="pizzaShadow" x="-10%" y="-10%" width="120%" height="120%">
+                            <feDropShadow dx="3" dy="5" stdDeviation="6" flood-color="#000" flood-opacity="0.18"/>
+                        </filter>
+                        <filter id="sliceShadow" x="-10%" y="-10%" width="120%" height="120%">
+                            <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity="0.1"/>
+                        </filter>
+                    </defs>
+
+                    <!-- Shadow behind board -->
+                    <ellipse cx="210" cy="210" rx="155" ry="155" fill="rgba(0,0,0,0.08)"/>
+
+                    <!-- Wooden board -->
+                    <g filter="url(#pizzaShadow)">
+                        <!-- Main board circle -->
+                        <circle cx="210" cy="210" r="148" fill="url(#woodGrad)" stroke="#a07040" stroke-width="3"/>
+                        <circle cx="210" cy="210" r="142" fill="none" stroke="rgba(0,0,0,0.08)" stroke-width="1"/>
+                        <circle cx="210" cy="210" r="130" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+                        <!-- Handle -->
+                        <path d="M 180 345 L 175 420 Q 173 445 195 448 Q 215 450 215 430 L 210 345 Z" fill="url(#woodHandleGrad)" stroke="#a07040" stroke-width="2"/>
+                        <path d="M 182 345 L 178 418 Q 176 440 195 442 Q 212 444 212 428 L 208 345 Z" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
+                        <!-- Hole in handle -->
+                        <circle cx="195" cy="435" r="8" fill="rgba(0,0,0,0.15)" stroke="#a07040" stroke-width="1.5"/>
+                        <circle cx="195" cy="435" r="5" fill="#c8e6c9" stroke="none"/>
+                        <!-- Board grain lines -->
+                        <line x1="120" y1="150" x2="300" y2="150" stroke="rgba(0,0,0,0.05)" stroke-width="0.8"/>
+                        <line x1="110" y1="180" x2="310" y2="180" stroke="rgba(0,0,0,0.04)" stroke-width="0.8"/>
+                        <line x1="105" y1="210" x2="315" y2="210" stroke="rgba(0,0,0,0.04)" stroke-width="0.8"/>
+                        <line x1="110" y1="240" x2="310" y2="240" stroke="rgba(0,0,0,0.05)" stroke-width="0.8"/>
+                        <line x1="125" y1="270" x2="295" y2="270" stroke="rgba(0,0,0,0.04)" stroke-width="0.8"/>
+                    </g>
+
+                    <!-- Pizza base -->
+                    <circle cx="210" cy="210" r="125" fill="url(#crustGrad)"/>
+                    <circle cx="210" cy="210" r="115" fill="url(#crustInner)"/>
+                    <circle cx="210" cy="210" r="108" fill="url(#cheeseGrad)"/>
+
+                    <!-- Cut lines -->
+                    <line x1="210" y1="102" x2="210" y2="318" stroke="rgba(0,0,0,0.08)" stroke-width="1.5"/>
+                    <line x1="116.5" y1="156" x2="303.5" y2="264" stroke="rgba(0,0,0,0.08)" stroke-width="1.5"/>
+                    <line x1="116.5" y1="264" x2="303.5" y2="156" stroke="rgba(0,0,0,0.08)" stroke-width="1.5"/>
+
+                    <!-- Slice 1 (top) -->
+                    <g class="slice-group" id="slice0" data-index="0">
+                        <path d="M 210 210 L 210 102 A 108 108 0 0 1 303.5 156 Z" fill="url(#cheeseGrad)" opacity="0.3" stroke="rgba(0,0,0,0.06)" stroke-width="1"/>
+                        <!-- Pepperoni -->
+                        <circle cx="230" cy="130" r="11" fill="url(#pepperoniGrad)"/>
+                        <circle cx="230" cy="130" r="11" fill="none" stroke="#a02a1f" stroke-width="0.5" opacity="0.5"/>
+                        <!-- Olive -->
+                        <circle cx="215" cy="145" r="7" fill="url(#oliveGrad)"/>
+                        <circle cx="215" cy="145" r="3" fill="#f5d76e"/>
+                        <!-- Basil -->
+                        <ellipse cx="245" cy="140" rx="8" ry="4" fill="#4caf50" transform="rotate(-30 245 140)"/>
+                        <ellipse cx="245" cy="140" rx="5" ry="2.5" fill="#66bb6a" transform="rotate(-30 245 140)"/>
+                        <!-- Mushroom -->
+                        <path d="M 220 160 Q 215 155 212 158 Q 210 163 215 165 Q 220 167 225 163 Q 227 158 220 160 Z" fill="url(#mushroomGrad)" stroke="rgba(0,0,0,0.1)" stroke-width="0.5"/>
+                        <!-- Onion ring -->
+                        <ellipse cx="240" cy="155" rx="8" ry="5" fill="url(#onionGrad)" transform="rotate(20 240 155)"/>
+                        <ellipse cx="240" cy="155" rx="4" ry="2.5" fill="url(#cheeseGrad)" transform="rotate(20 240 155)"/>
+                    </g>
+
+                    <!-- Slice 2 (top-right) -->
+                    <g class="slice-group" id="slice1" data-index="1">
+                        <path d="M 210 210 L 303.5 156 A 108 108 0 0 1 318 210 Z" fill="url(#cheeseGradDark)" opacity="0.3" stroke="rgba(0,0,0,0.06)" stroke-width="1"/>
+                        <!-- Pepperoni -->
+                        <circle cx="275" cy="155" r="11" fill="url(#pepperoniGrad)"/>
+                        <circle cx="275" cy="155" r="11" fill="none" stroke="#a02a1f" stroke-width="0.5" opacity="0.5"/>
+                        <!-- Olives -->
+                        <circle cx="290" cy="180" r="7" fill="url(#oliveGrad)"/>
+                        <circle cx="290" cy="180" r="3" fill="#f5d76e"/>
+                        <!-- Mushroom -->
+                        <path d="M 260 175 Q 255 170 252 173 Q 250 178 255 180 Q 260 182 265 178 Q 267 173 260 175 Z" fill="url(#mushroomGrad)" stroke="rgba(0,0,0,0.1)" stroke-width="0.5"/>
+                        <!-- Onion -->
+                        <ellipse cx="280" cy="165" rx="8" ry="5" fill="url(#onionGrad)" transform="rotate(-15 280 165)"/>
+                        <ellipse cx="280" cy="165" rx="4" ry="2.5" fill="url(#cheeseGrad)" transform="rotate(-15 280 165)"/>
+                        <!-- Basil -->
+                        <ellipse cx="265" cy="190" rx="8" ry="4" fill="#4caf50" transform="rotate(20 265 190)"/>
+                        <ellipse cx="265" cy="190" rx="5" ry="2.5" fill="#66bb6a" transform="rotate(20 265 190)"/>
+                    </g>
+
+                    <!-- Slice 3 (right) -->
+                    <g class="slice-group" id="slice2" data-index="2">
+                        <path d="M 210 210 L 318 210 A 108 108 0 0 1 303.5 264 Z" fill="url(#cheeseGrad)" opacity="0.3" stroke="rgba(0,0,0,0.06)" stroke-width="1"/>
+                        <!-- Pepperoni -->
+                        <circle cx="285" cy="230" r="11" fill="url(#pepperoniGrad)"/>
+                        <circle cx="285" cy="230" r="11" fill="none" stroke="#a02a1f" stroke-width="0.5" opacity="0.5"/>
+                        <!-- Olive -->
+                        <circle cx="270" cy="225" r="7" fill="url(#oliveGrad)"/>
+                        <circle cx="270" cy="225" r="3" fill="#f5d76e"/>
+                        <!-- Basil -->
+                        <ellipse cx="295" cy="245" rx="8" ry="4" fill="#4caf50" transform="rotate(-45 295 245)"/>
+                        <ellipse cx="295" cy="245" rx="5" ry="2.5" fill="#66bb6a" transform="rotate(-45 295 245)"/>
+                        <!-- Mushroom -->
+                        <path d="M 255 240 Q 250 235 247 238 Q 245 243 250 245 Q 255 247 260 243 Q 262 238 255 240 Z" fill="url(#mushroomGrad)" stroke="rgba(0,0,0,0.1)" stroke-width="0.5"/>
+                        <!-- Onion -->
+                        <ellipse cx="275" cy="250" rx="8" ry="5" fill="url(#onionGrad)" transform="rotate(30 275 250)"/>
+                        <ellipse cx="275" cy="250" rx="4" ry="2.5" fill="url(#cheeseGrad)" transform="rotate(30 275 250)"/>
+                        <!-- Small olive -->
+                        <circle cx="300" cy="220" r="6" fill="url(#oliveGrad)"/>
+                        <circle cx="300" cy="220" r="2.5" fill="#f5d76e"/>
+                    </g>
+
+                    <!-- Slice 4 (bottom-right) -->
+                    <g class="slice-group" id="slice3" data-index="3">
+                        <path d="M 210 210 L 303.5 264 A 108 108 0 0 1 210 318 Z" fill="url(#cheeseGradDark)" opacity="0.3" stroke="rgba(0,0,0,0.06)" stroke-width="1"/>
+                        <!-- Pepperoni -->
+                        <circle cx="265" cy="270" r="11" fill="url(#pepperoniGrad)"/>
+                        <circle cx="265" cy="270" r="11" fill="none" stroke="#a02a1f" stroke-width="0.5" opacity="0.5"/>
+                        <!-- Olive -->
+                        <circle cx="280" cy="280" r="7" fill="url(#oliveGrad)"/>
+                        <circle cx="280" cy="280" r="3" fill="#f5d76e"/>
+                        <!-- Basil -->
+                        <ellipse cx="250" cy="285" rx="8" ry="4" fill="#4caf50" transform="rotate(10 250 285)"/>
+                        <ellipse cx="250" cy="285" rx="5" ry="2.5" fill="#66bb6a" transform="rotate(10 250 285)"/>
+                        <!-- Mushroom -->
+                        <path d="M 270 258 Q 265 253 262 256 Q 260 261 265 263 Q 270 265 275 261 Q 277 256 270 258 Z" fill="url(#mushroomGrad)" stroke="rgba(0,0,0,0.1)" stroke-width="0.5"/>
+                        <!-- Onion -->
+                        <ellipse cx="245" cy="265" rx="8" ry="5" fill="url(#onionGrad)" transform="rotate(-20 245 265)"/>
+                        <ellipse cx="245" cy="265" rx="4" ry="2.5" fill="url(#cheeseGrad)" transform="rotate(-20 245 265)"/>
+                    </g>
+
+                    <!-- Slice 5 (bottom-left) -->
+                    <g class="slice-group" id="slice4" data-index="4">
+                        <path d="M 210 210 L 210 318 A 108 108 0 0 1 116.5 264 Z" fill="url(#cheeseGrad)" opacity="0.3" stroke="rgba(0,0,0,0.06)" stroke-width="1"/>
+                        <!-- Pepperoni -->
+                        <circle cx="190" cy="275" r="11" fill="url(#pepperoniGrad)"/>
+                        <circle cx="190" cy="275" r="11" fill="none" stroke="#a02a1f" stroke-width="0.5" opacity="0.5"/>
+                        <!-- Olive -->
+                        <circle cx="210" cy="270" r="7" fill="url(#oliveGrad)"/>
+                        <circle cx="210" cy="270" r="3" fill="#f5d76e"/>
+                        <!-- Basil -->
+                        <ellipse cx="175" cy="260" rx="8" ry="4" fill="#4caf50" transform="rotate(-35 175 260)"/>
+                        <ellipse cx="175" cy="260" rx="5" ry="2.5" fill="#66bb6a" transform="rotate(-35 175 260)"/>
+                        <!-- Mushroom -->
+                        <path d="M 195 255 Q 190 250 187 253 Q 185 258 190 260 Q 195 262 200 258 Q 202 253 195 255 Z" fill="url(#mushroomGrad)" stroke="rgba(0,0,0,0.1)" stroke-width="0.5"/>
+                        <!-- Onion -->
+                        <ellipse cx="175" cy="240" rx="8" ry="5" fill="url(#onionGrad)" transform="rotate(15 175 240)"/>
+                        <ellipse cx="175" cy="240" rx="4" ry="2.5" fill="url(#cheeseGrad)" transform="rotate(15 175 240)"/>
+                    </g>
+
+                    <!-- Slice 6 (left) -->
+                    <g class="slice-group" id="slice5" data-index="5">
+                        <path d="M 210 210 L 116.5 264 A 108 108 0 0 1 102 210 Z" fill="url(#cheeseGradDark)" opacity="0.3" stroke="rgba(0,0,0,0.06)" stroke-width="1"/>
+                        <!-- Pepperoni -->
+                        <circle cx="135" cy="235" r="11" fill="url(#pepperoniGrad)"/>
+                        <circle cx="135" cy="235" r="11" fill="none" stroke="#a02a1f" stroke-width="0.5" opacity="0.5"/>
+                        <!-- Olive -->
+                        <circle cx="155" cy="220" r="7" fill="url(#oliveGrad)"/>
+                        <circle cx="155" cy="220" r="3" fill="#f5d76e"/>
+                        <!-- Basil -->
+                        <ellipse cx="125" cy="225" rx="8" ry="4" fill="#4caf50" transform="rotate(25 125 225)"/>
+                        <ellipse cx="125" cy="225" rx="5" ry="2.5" fill="#66bb6a" transform="rotate(25 125 225)"/>
+                        <!-- Mushroom -->
+                        <path d="M 145 245 Q 140 240 137 243 Q 135 248 140 250 Q 145 252 150 248 Q 152 243 145 245 Z" fill="url(#mushroomGrad)" stroke="rgba(0,0,0,0.1)" stroke-width="0.5"/>
+                        <!-- Onion -->
+                        <ellipse cx="120" cy="245" rx="8" ry="5" fill="url(#onionGrad)" transform="rotate(-10 120 245)"/>
+                        <ellipse cx="120" cy="245" rx="4" ry="2.5" fill="url(#cheeseGrad)" transform="rotate(-10 120 245)"/>
+                    </g>
+
+                    <!-- Slice 7 (top-left) -->
+                    <g class="slice-group" id="slice6" data-index="6">
+                        <path d="M 210 210 L 102 210 A 108 108 0 0 1 116.5 156 Z" fill="url(#cheeseGrad)" opacity="0.3" stroke="rgba(0,0,0,0.06)" stroke-width="1"/>
+                        <!-- Pepperoni -->
+                        <circle cx="140" cy="170" r="11" fill="url(#pepperoniGrad)"/>
+                        <circle cx="140" cy="170" r="11" fill="none" stroke="#a02a1f" stroke-width="0.5" opacity="0.5"/>
+                        <!-- Olive -->
+                        <circle cx="130" cy="190" r="7" fill="url(#oliveGrad)"/>
+                        <circle cx="130" cy="190" r="3" fill="#f5d76e"/>
+                        <!-- Basil -->
+                        <ellipse cx="155" cy="195" rx="8" ry="4" fill="#4caf50" transform="rotate(-20 155 195)"/>
+                        <ellipse cx="155" cy="195" rx="5" ry="2.5" fill="#66bb6a" transform="rotate(-20 155 195)"/>
+                        <!-- Mushroom -->
+                        <path d="M 160 180 Q 155 175 152 178 Q 150 183 155 185 Q 160 187 165 183 Q 167 178 160 180 Z" fill="url(#mushroomGrad)" stroke="rgba(0,0,0,0.1)" stroke-width="0.5"/>
+                        <!-- Onion -->
+                        <ellipse cx="125" cy="175" rx="8" ry="5" fill="url(#onionGrad)" transform="rotate(25 125 175)"/>
+                        <ellipse cx="125" cy="175" rx="4" ry="2.5" fill="url(#cheeseGrad)" transform="rotate(25 125 175)"/>
+                        <!-- Extra olive -->
+                        <circle cx="115" cy="195" r="6" fill="url(#oliveGrad)"/>
+                        <circle cx="115" cy="195" r="2.5" fill="#f5d76e"/>
+                    </g>
+
+                    <!-- Slice 8 (top-left upper) -->
+                    <g class="slice-group" id="slice7" data-index="7">
+                        <path d="M 210 210 L 116.5 156 A 108 108 0 0 1 210 102 Z" fill="url(#cheeseGradDark)" opacity="0.3" stroke="rgba(0,0,0,0.06)" stroke-width="1"/>
+                        <!-- Pepperoni -->
+                        <circle cx="175" cy="140" r="11" fill="url(#pepperoniGrad)"/>
+                        <circle cx="175" cy="140" r="11" fill="none" stroke="#a02a1f" stroke-width="0.5" opacity="0.5"/>
+                        <!-- Olive -->
+                        <circle cx="155" cy="155" r="7" fill="url(#oliveGrad)"/>
+                        <circle cx="155" cy="155" r="3" fill="#f5d76e"/>
+                        <!-- Basil -->
+                        <ellipse cx="185" cy="150" rx="8" ry="4" fill="#4caf50" transform="rotate(15 185 150)"/>
+                        <ellipse cx="185" cy="150" rx="5" ry="2.5" fill="#66bb6a" transform="rotate(15 185 150)"/>
+                        <!-- Mushroom -->
+                        <path d="M 150 140 Q 145 135 142 138 Q 140 143 145 145 Q 150 147 155 143 Q 157 138 150 140 Z" fill="url(#mushroomGrad)" stroke="rgba(0,0,0,0.1)" stroke-width="0.5"/>
+                        <!-- Onion -->
+                        <ellipse cx="195" cy="135" rx="8" ry="5" fill="url(#onionGrad)" transform="rotate(-25 195 135)"/>
+                        <ellipse cx="195" cy="135" rx="4" ry="2.5" fill="url(#cheeseGrad)" transform="rotate(-25 195 135)"/>
+                        <!-- Extra pepperoni -->
+                        <circle cx="195" cy="160" r="9" fill="url(#pepperoniGrad)"/>
+                        <circle cx="195" cy="160" r="9" fill="none" stroke="#a02a1f" stroke-width="0.5" opacity="0.5"/>
+                    </g>
+                </svg>
+            </div>
+
+            <div class="checklist" id="checklist">
+                <div class="checklist-item" data-index="0" onclick="toggleTask(0)">
+                    <div class="task-icon"></div>
+                    <span class="task-text">Собрать вещи</span>
+                    <span class="task-slice-label">🍕 #1</span>
+                </div>
+                <div class="checklist-item" data-index="1" onclick="toggleTask(1)">
+                    <div class="task-icon"></div>
+                    <span class="task-text">Собрать косметику</span>
+                    <span class="task-slice-label">🍕 #2</span>
+                </div>
+                <div class="checklist-item" data-index="2" onclick="toggleTask(2)">
+                    <div class="task-icon"></div>
+                    <span class="task-text">Собрать одежду</span>
+                    <span class="task-slice-label">🍕 #3</span>
+                </div>
+                <div class="checklist-item" data-index="3" onclick="toggleTask(3)">
+                    <div class="task-icon"></div>
+                    <span class="task-text">Собрать аптечку</span>
+                    <span class="task-slice-label">🍕 #4</span>
+                </div>
+                <div class="checklist-item" data-index="4" onclick="toggleTask(4)">
+                    <div class="task-icon"></div>
+                    <span class="task-text">Собрать еду</span>
+                    <span class="task-slice-label">🍕 #5</span>
+                </div>
+                <div class="checklist-item" data-index="5" onclick="toggleTask(5)">
+                    <div class="task-icon"></div>
+                    <span class="task-text">Забронировать отель</span>
+                    <span class="task-slice-label">🍕 #6</span>
+                </div>
+                <div class="checklist-item" data-index="6" onclick="toggleTask(6)">
+                    <div class="task-icon"></div>
+                    <span class="task-text">Взять документы</span>
+                    <span class="task-slice-label">🍕 #7</span>
+                </div>
+                <div class="checklist-item" data-index="7" onclick="toggleTask(7)">
+                    <div class="task-icon"></div>
+                    <span class="task-text">Зарядить гаджеты</span>
+                    <span class="task-slice-label">🍕 #8</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="completion-message" id="completionMessage">
+            <h3>🎉 Пицца съедена! Бон Аппетит!</h3>
+            <p>Все задачи выполнены — пора в дорогу!</p>
+        </div>
+    </div>
+
+    <script>
+        const tasks = [false, false, false, false, false, false, false, false];
+        const totalTasks = tasks.length;
+
+        function toggleTask(index) {
+            tasks[index] = !tasks[index];
+
+            const slice = document.getElementById('slice' + index);
+            const item = document.querySelector('.checklist-item[data-index="' + index + '"]');
+
+            if (tasks[index]) {
+                slice.classList.add('eaten');
+                item.classList.add('completed');
+                createCrumbs(slice);
+            } else {
+                slice.classList.remove('eaten');
+                item.classList.remove('completed');
+            }
+
+            updateProgress();
+            checkCompletion();
+        }
+
+        function updateProgress() {
+            const completed = tasks.filter(t => t).length;
+            const progress = (completed / totalTasks) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+        }
+
+        function checkCompletion() {
+            const allCompleted = tasks.every(t => t);
+            const message = document.getElementById('completionMessage');
+
+            if (allCompleted) {
+                message.classList.add('show');
+            } else {
+                message.classList.remove('show');
+            }
+        }
+
+        function createCrumbs(slice) {
+            const rect = slice.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+
+            const crumbColors = ['#d4a035', '#e8a040', '#c0392b', '#f5d76e', '#4caf50'];
+
+            for (let i = 0; i < 12; i++) {
+                const crumb = document.createElement('div');
+                crumb.className = 'crumb';
+                const tx = (Math.random() - 0.5) * 120;
+                const ty = Math.random() * 80 + 20;
+                crumb.style.setProperty('--tx', tx + 'px');
+                crumb.style.setProperty('--ty', ty + 'px');
+                crumb.style.left = (centerX + (Math.random() - 0.5) * 50) + 'px';
+                crumb.style.top = (centerY + (Math.random() - 0.5) * 50) + 'px';
+                crumb.style.width = (5 + Math.random() * 6) + 'px';
+                crumb.style.height = crumb.style.width;
+                crumb.style.background = crumbColors[Math.floor(Math.random() * crumbColors.length)];
+                document.body.appendChild(crumb);
+
+                setTimeout(() => crumb.classList.add('animate'), 10);
+                setTimeout(() => crumb.remove(), 1200);
+            }
+        }
+    </script>
+</body>
+</html>
+
+ 
